@@ -1,7 +1,7 @@
 {
   "name": "autonomous-trust-provenance",
   "version": "1.4.0-alpha.1",
-  "description": "Autonomous Trust — evidence as signed attestations plus the CI gate: DSSE/in-toto envelopes bind evidence to its producer, and a policy gate turns verified provenance into contract-conformant Policy Verdicts that drive automation.",
+  "description": "Autonomous Trust \u2014 evidence as signed attestations plus the CI gate: DSSE/in-toto envelopes bind evidence to its producer, and a policy gate turns verified provenance into contract-conformant Policy Verdicts that drive automation.",
   "type": "module",
   "bin": {
     "atp": "src/cli.js"
@@ -14,5 +14,7 @@
     "ajv": "^8.17.0",
     "ajv-formats": "^3.0.0",
     "autonomous-trust-contracts": "github:commerce-trust-labs/autonomous-trust-contracts"
-  }
+  },
+  "author": "Pranesh Soma <contact@commercetrustlabs.org> (https://commercetrustlabs.org)",
+  "homepage": "https://commercetrustlabs.org/reference-architecture.html"
 }
