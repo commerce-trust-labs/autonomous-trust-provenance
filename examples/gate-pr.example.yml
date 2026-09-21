@@ -1,0 +1,49 @@
+# Example: provenance-gated automation on a pull request.
+#
+# The CI runner (not the agent that authored the change) attests the test
+# results; the gate then decides whether the automation may proceed. Exit
+# codes drive the workflow: 0 = allow, 2 = require_gate (park for a human),
+# 1 = deny.
+#
+# Illustrative, not production: the signing key here should come from your
+# KMS or OIDC-keyless signing (e.g. Sigstore), never from a checked-in file,
+# and ATP_SIGNING_KEY must be a CI secret the PR author cannot read or write.
+
+name: provenance-gate
+on:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests, capturing results as evidence content
+        run: npm test 2>&1 | tee test-results.txt
+
+      - name: Attest the evidence as the CI runner
+        env:
+          ATP_SIGNING_KEY: ${{ secrets.ATP_SIGNING_KEY }}
+        run: |
+          printf '%s' "$ATP_SIGNING_KEY" > /tmp/signing.key
+          npx atp attest \
+            --content test-results.txt --type test --status pass \
+            --producer "svc:github-actions" --producer-type service \
+            --task "task_pr_${{ github.event.pull_request.number }}" \
+            --key /tmp/signing.key --out attestations/
+
+      - name: Bundle and gate at the PR's risk tier
+        run: |
+          npx atp bundle \
+            --task "task_pr_${{ github.event.pull_request.number }}" \
+            --items attestations/ --required test,review --out bundle.json
+          npx atp gate \
+            --bundle bundle.json --attestations attestations/ \
+            --policy policy.config.json --tier R2 \
+            --executor "agt:pr-author-agent" --out verdict.json
+        # allow  → job succeeds, automation proceeds
+        # require_gate (exit 2) / deny (exit 1) → job fails, humans take over

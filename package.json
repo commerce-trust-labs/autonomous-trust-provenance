@@ -1,0 +1,18 @@
+{
+  "name": "autonomous-trust-provenance",
+  "version": "1.4.0-alpha.1",
+  "description": "Autonomous Trust — evidence as signed attestations plus the CI gate: DSSE/in-toto envelopes bind evidence to its producer, and a policy gate turns verified provenance into contract-conformant Policy Verdicts that drive automation.",
+  "type": "module",
+  "bin": {
+    "atp": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "ajv": "^8.17.0",
+    "ajv-formats": "^3.0.0",
+    "autonomous-trust-contracts": "github:commerce-trust-labs/autonomous-trust-contracts"
+  }
+}

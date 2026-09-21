@@ -1,0 +1,13 @@
+{
+  "policyId": "provenance-gate",
+  "policyVersion": "1.4.0",
+  "trustedKeyFiles": ["keys/signing.pub"],
+  "maxEvidenceAgeSeconds": 86400,
+  "verdictTtlSeconds": 3600,
+  "tiers": {
+    "R0": { "requiredEvidence": [], "onComplete": "allow" },
+    "R1": { "requiredEvidence": ["test"], "onComplete": "allow" },
+    "R2": { "requiredEvidence": ["test", "review"], "onComplete": "allow", "approverRole": "senior-engineer" },
+    "R3": { "requiredEvidence": ["test", "review", "approval"], "onComplete": "require_gate", "approverRole": "release-manager" }
+  }
+}
