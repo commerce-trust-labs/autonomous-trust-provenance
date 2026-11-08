@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-// atp — attest / bundle / gate. Exit codes from `gate`: 0 allow, 2 require_gate, 1 deny.
+// atp — attest / bundle / gate, plus sign-verdict / check-verdict for commit-bound
+// ctl-verify verdicts. Exit codes from `gate`: 0 allow, 2 require_gate, 1 deny.
+// Exit codes from `check-verdict`: 0 allow, 1 deny.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join, basename } from "node:path";
 import { generateSigningKeyPair, keyId } from "./dsse.js";
 import { createEvidenceAttestation, assembleBundle } from "./attest.js";
 import { evaluateGate, EXIT_CODES } from "./gate.js";
+import { signVerdict, checkVerdict } from "./verdict.js";
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -107,7 +110,29 @@ switch (cmd) {
     break;
   }
 
+  case "sign-verdict": {
+    need(args, ["verdict", "key", "out"]);
+    const verdict = JSON.parse(readFileSync(args.verdict, "utf8"));
+    writeFileSync(args.out, signVerdict(verdict, readFileSync(args.key, "utf8")));
+    console.log(JSON.stringify({ signed: args.out, commit: verdict.head, overall: verdict.overall }, null, 2));
+    break;
+  }
+
+  case "check-verdict": {
+    need(args, ["envelope", "pubkey", "commit"]);
+    const pem = readFileSync(args.pubkey, "utf8");
+    const result = checkVerdict({
+      envelopeBytes: readFileSync(args.envelope),
+      trustedKeys: { [keyId(pem)]: pem },
+      commit: args.commit,
+      verifierDigests: args["verifier-sha256"] ? args["verifier-sha256"].split(",") : [],
+    });
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(result.decision === "allow" ? 0 : 1);
+    break;
+  }
+
   default:
-    console.error("usage: atp <keygen|attest|bundle|gate> [--flag value ...]");
+    console.error("usage: atp <keygen|attest|bundle|gate|sign-verdict|check-verdict> [--flag value ...]");
     process.exit(1);
 }
